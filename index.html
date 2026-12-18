@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080d16">
+  <title>Dispatch IQ — Delivery Time</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080d16;
+      --panel: rgba(17, 26, 40, .82);
+      --panel-strong: #111a28;
+      --line: rgba(164, 190, 219, .12);
+      --muted: #8290a5;
+      --text: #edf4ff;
+      --cyan: #54e6d1;
+      --blue: #7da7ff;
+      --lime: #c3f56a;
+      --violet: #ad91ff;
+      --red: #ff8e9e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 86% 0%, rgba(52, 97, 138, .22), transparent 34rem),
+        radial-gradient(ellipse at 6% 38%, rgba(22, 126, 117, .12), transparent 30rem),
+        var(--bg);
+      font: 14px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .shell { max-width: 1440px; margin: auto; padding: 28px 42px 48px; }
+    header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 48px; }
+    .brand { display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 720; letter-spacing: .02em; }
+    .brand-mark {
+      display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid rgba(84, 230, 209, .35);
+      border-radius: 12px; color: var(--cyan); background: rgba(84, 230, 209, .08);
+      box-shadow: 0 0 24px rgba(84, 230, 209, .1); font-size: 18px;
+    }
+    .brand small { display: block; color: var(--muted); font-size: 10px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; }
+    .live { display: flex; align-items: center; gap: 9px; color: #b7c5d8; font-size: 12px; }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 12px var(--lime); }
+    .hero { display: flex; justify-content: space-between; align-items: end; gap: 28px; margin-bottom: 26px; }
+    .eyebrow { margin: 0 0 10px; color: var(--cyan); font-size: 10px; font-weight: 750; letter-spacing: .17em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(30px, 4vw, 46px); line-height: 1.08; letter-spacing: -.045em; }
+    .hero p:last-child { margin: 12px 0 0; color: var(--muted); font-size: 14px; }
+    .model-chip { flex: 0 0 auto; padding: 11px 15px; border: 1px solid rgba(84, 230, 209, .23); border-radius: 12px; color: var(--cyan); background: rgba(84, 230, 209, .07); font-size: 12px; }
+    .model-chip span { color: #b2c2d5; margin-right: 7px; }
+    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
+    .card, .metric {
+      border: 1px solid var(--line); border-radius: 16px; background: linear-gradient(145deg, rgba(20, 31, 47, .92), rgba(13, 21, 33, .85));
+      box-shadow: 0 16px 42px rgba(0, 0, 0, .13);
+    }
+    .metric { padding: 18px 20px; min-height: 112px; }
+    .metric-label { color: var(--muted); font-size: 11px; letter-spacing: .07em; text-transform: uppercase; }
+    .metric-value { margin-top: 9px; font-size: 27px; font-weight: 680; letter-spacing: -.04em; }
+    .metric-note { margin-top: 1px; color: #7e8ba0; font-size: 11px; }
+    .main-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(300px, .9fr); gap: 16px; margin-bottom: 16px; }
+    .card { padding: 22px; }
+    .card-heading { display: flex; align-items: start; justify-content: space-between; gap: 16px; margin-bottom: 15px; }
+    h2 { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
+    .subheading { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
+    .legend { display: flex; gap: 14px; align-items: center; color: #a4b1c2; font-size: 10px; }
+    .legend span { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .key-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); }
+    .key-line { width: 13px; height: 2px; background: var(--cyan); }
+    #chart { display: block; width: 100%; height: auto; min-height: 250px; overflow: visible; }
+    .grid-line { stroke: rgba(164, 190, 219, .10); stroke-width: 1; }
+    .axis-label { fill: #8190a4; font-size: 10px; }
+    .axis-title { fill: #a9b5c5; font-size: 10px; }
+    .trend-line { fill: none; stroke: var(--cyan); stroke-width: 2.5; filter: drop-shadow(0 0 5px rgba(84, 230, 209, .32)); }
+    .point { fill: var(--blue); stroke: #c4d5ff; stroke-width: 1; opacity: .9; }
+    .equation { margin: 3px 4px 0; color: #b5c5d9; font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .side-card { display: flex; flex-direction: column; }
+    .prediction-box { margin-top: 19px; padding: 16px; border: 1px solid rgba(84, 230, 209, .16); border-radius: 13px; background: rgba(84, 230, 209, .045); }
+    label { display: block; margin-bottom: 8px; color: #aab8ca; font-size: 11px; }
+    .input-row { display: flex; gap: 8px; }
+    input {
+      min-width: 0; flex: 1; border: 1px solid rgba(164, 190, 219, .18); border-radius: 9px; outline: none;
+      padding: 10px 11px; color: var(--text); background: #0a111c; font: inherit;
+    }
+    input:focus { border-color: rgba(84, 230, 209, .7); box-shadow: 0 0 0 3px rgba(84, 230, 209, .08); }
+    button {
+      border: 0; border-radius: 9px; padding: 0 15px; color: #06120f; background: var(--cyan);
+      font: inherit; font-weight: 750; cursor: pointer; transition: transform .15s, filter .15s;
+    }
+    button:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    button:disabled { cursor: wait; opacity: .7; }
+    .prediction-result { min-height: 50px; margin-top: 14px; color: var(--muted); font-size: 12px; }
+    .prediction-result strong { display: block; color: var(--lime); font-size: 25px; letter-spacing: -.04em; }
+    .prediction-result.error { color: var(--red); }
+    .insight-list { display: grid; gap: 14px; margin-top: 17px; }
+    .insight { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+    .insight:last-child { padding: 0; border: 0; }
+    .insight span { color: var(--muted); font-size: 11px; }
+    .insight strong { font-size: 12px; font-weight: 650; text-align: right; }
+    .lower-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(300px, .8fr); gap: 16px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th { padding: 10px 8px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 10px; font-weight: 550; text-align: left; text-transform: uppercase; letter-spacing: .06em; }
+    td { padding: 11px 8px; border-bottom: 1px solid rgba(164, 190, 219, .07); color: #c7d2e1; font-size: 12px; }
+    tr:last-child td { border-bottom: 0; }
+    .best-tag { display: inline-block; margin-left: 7px; padding: 2px 6px; border-radius: 5px; color: var(--lime); background: rgba(195, 245, 106, .09); font-size: 9px; text-transform: uppercase; }
+    .model-name { color: var(--text); font-weight: 620; }
+    .note { margin: 14px 0 0; color: #7f8da1; font-size: 10px; line-height: 1.6; }
+    .distribution { display: flex; align-items: end; gap: 7px; height: 74px; margin: 19px 0 9px; }
+    .bar-group { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: end; gap: 7px; height: 100%; }
+    .bar { width: min(100%, 38px); min-height: 3px; border-radius: 5px 5px 2px 2px; background: linear-gradient(180deg, var(--violet), rgba(125, 167, 255, .4)); }
+    .bar-label { color: #8391a5; font-size: 9px; }
+    .distribution-caption { color: var(--muted); font-size: 10px; }
+    .footer { margin-top: 23px; color: #69778b; font-size: 10px; text-align: center; }
+    @media (max-width: 900px) {
+      .shell { padding: 24px 24px 38px; }
+      .main-grid, .lower-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 620px) {
+      .shell { padding: 19px 15px 28px; }
+      header { margin-bottom: 34px; }
+      .hero { align-items: start; flex-direction: column; }
+      .model-chip { align-self: stretch; }
+      .metrics { grid-template-columns: repeat(2, 1fr); gap: 9px; }
+      .metric { min-height: 98px; padding: 14px; }
+      .metric-value { font-size: 23px; }
+      .card { padding: 17px; }
+      .legend { gap: 8px; }
+      .card-heading { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="brand"><div class="brand-mark">↗</div><div>dispatch<span style="color:var(--cyan)">IQ</span><small>Operations intelligence</small></div></div>
+      <div class="live"><span class="live-dot"></span> MODEL ONLINE <span style="color:#536176">·</span> LOCAL DATA</div>
+    </header>
+
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Delivery performance / regression lab</p>
+        <h1>From sorting time<br>to delivery outlook.</h1>
+        <p>Explore the relationship, compare transformations, and estimate delivery time.</p>
+      </div>
+      <div class="model-chip"><span>SELECTED FIT</span><strong id="selected-model">Loading…</strong></div>
+    </section>
+
+    <section class="metrics" aria-label="Model metrics">
+      <article class="metric"><div class="metric-label">Observations</div><div class="metric-value" id="row-count">—</div><div class="metric-note">rows in source dataset</div></article>
+      <article class="metric"><div class="metric-label">Cross-validation RMSE</div><div class="metric-value" id="cv-rmse">—</div><div class="metric-note">leave-one-out · delivery time units</div></article>
+      <article class="metric"><div class="metric-label">Model R²</div><div class="metric-value" id="r-squared">—</div><div class="metric-note">in-sample variance explained</div></article>
+      <article class="metric"><div class="metric-label">Pearson correlation</div><div class="metric-value" id="correlation">—</div><div class="metric-note">sorting time ↔ delivery time</div></article>
+    </section>
+
+    <section class="main-grid">
+      <article class="card">
+        <div class="card-heading">
+          <div><h2>Sorting time vs delivery time</h2><p class="subheading">Observed deliveries and selected transformed linear fit</p></div>
+          <div class="legend"><span><i class="key-dot"></i>Observed</span><span><i class="key-line"></i>Model fit</span></div>
+        </div>
+        <svg id="chart" viewBox="0 0 780 330" role="img" aria-label="Scatter plot of sorting and delivery times"></svg>
+        <p class="equation" id="equation">Loading model equation…</p>
+      </article>
+
+      <article class="card side-card">
+        <div><h2>Quick estimate</h2><p class="subheading">Enter sorting time to generate a model-based estimate.</p></div>
+        <form class="prediction-box" id="prediction-form">
+          <label for="sorting-time">Sorting time</label>
+          <div class="input-row"><input id="sorting-time" type="number" min="0.01" step="any" value="6" required><button id="predict-button" type="submit">Estimate ↗</button></div>
+          <div class="prediction-result" id="prediction-result" aria-live="polite">A prediction will appear here.</div>
+        </form>
+        <div class="insight-list">
+          <div class="insight"><span>Sorting-time range</span><strong id="x-range">—</strong></div>
+          <div class="insight"><span>Average delivery time</span><strong id="y-average">—</strong></div>
+          <div class="insight"><span>Delivery-time outliers (IQR)</span><strong id="outliers">—</strong></div>
+        </div>
+      </article>
+    </section>
+
+    <section class="lower-grid">
+      <article class="card">
+        <div class="card-heading"><div><h2>Transformation comparison</h2><p class="subheading">All candidates use the same leave-one-out validation</p></div></div>
+        <table>
+          <thead><tr><th>Regression form</th><th>CV RMSE ↓</th><th>Selection</th></tr></thead>
+          <tbody id="model-table"></tbody>
+        </table>
+        <p class="note">The lowest leave-one-out RMSE is selected. With only 21 observations, these comparisons are exploratory and should not be treated as a production service-level guarantee.</p>
+      </article>
+
+      <article class="card">
+        <div><h2>EDA snapshot</h2><p class="subheading">Distribution of observed delivery times</p></div>
+        <div class="distribution" id="distribution" aria-label="Delivery-time distribution"></div>
+        <p class="distribution-caption" id="distribution-caption">Delivery-time histogram</p>
+        <div class="insight-list">
+          <div class="insight"><span>Sorting-time skewness</span><strong id="x-skew">—</strong></div>
+          <div class="insight"><span>Delivery-time skewness</span><strong id="y-skew">—</strong></div>
+          <div class="insight"><span>Sorting-time IQR outliers</span><strong id="x-outliers">—</strong></div>
+        </div>
+      </article>
+    </section>
+    <footer class="footer">Dispatch IQ · Simple regression analysis · Source: delivery_time.csv</footer>
+  </main>
+  <script>
+    const numberFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+    const format = (value, digits = 2) => Number(value).toFixed(digits);
+    const setText = (id, value) => { document.getElementById(id).textContent = value; };
+
+    function renderChart(analysis) {
+      const svg = document.getElementById("chart");
+      const points = analysis.points;
+      const values = points.map(point => point.y).concat(analysis.line.map(point => point.y));
+      const xMin = analysis.dataset.x_min;
+      const xMax = analysis.dataset.x_max;
+      const yMin = Math.min(...values);
+      const yMax = Math.max(...values);
+      const padding = { left: 58, right: 18, top: 16, bottom: 42 };
+      const width = 780 - padding.left - padding.right;
+      const height = 330 - padding.top - padding.bottom;
+      const x = value => padding.left + (value - xMin) / (xMax - xMin) * width;
+      const y = value => padding.top + height - (value - yMin) / (yMax - yMin || 1) * height;
+      let markup = "";
+      for (let tick = 0; tick <= 4; tick += 1) {
+        const val = yMin + (yMax - yMin) * tick / 4;
+        const py = y(val);
+        markup += `<line class="grid-line" x1="${padding.left}" x2="${780-padding.right}" y1="${py}" y2="${py}"></line>`;
+        markup += `<text class="axis-label" text-anchor="end" x="${padding.left-10}" y="${py+3}">${format(val, 1)}</text>`;
+        const xv = xMin + (xMax - xMin) * tick / 4;
+        const px = x(xv);
+        markup += `<text class="axis-label" text-anchor="middle" x="${px}" y="${330-15}">${format(xv, 1)}</text>`;
+      }
+      markup += `<text class="axis-title" text-anchor="middle" x="${padding.left+width/2}" y="326">Sorting time</text>`;
+      markup += `<text class="axis-title" text-anchor="middle" transform="translate(15 ${padding.top+height/2}) rotate(-90)">Delivery time</text>`;
+      const path = analysis.line.map((point, index) => `${index ? "L" : "M"}${x(point.x).toFixed(2)},${y(point.y).toFixed(2)}`).join(" ");
+      markup += `<path class="trend-line" d="${path}"></path>`;
+      for (const point of points) {
+        markup += `<circle class="point" cx="${x(point.x)}" cy="${y(point.y)}" r="4"><title>Sorting ${format(point.x)} · Delivery ${format(point.y)}</title></circle>`;
+      }
+      svg.innerHTML = markup;
+    }
+
+    function renderDistribution(points) {
+      const min = Math.min(...points.map(point => point.y));
+      const max = Math.max(...points.map(point => point.y));
+      const bins = Array.from({ length: 8 }, () => 0);
+      for (const point of points) {
+        const index = Math.min(7, Math.floor((point.y - min) / (max - min || 1) * 8));
+        bins[index] += 1;
+      }
+      const maxCount = Math.max(...bins);
+      const container = document.getElementById("distribution");
+      for (let index = 0; index < bins.length; index += 1) {
+        const group = document.createElement("div");
+        group.className = "bar-group";
+        const bar = document.createElement("div");
+        bar.className = "bar";
+        bar.style.height = `${Math.max(4, bins[index] / maxCount * 52)}px`;
+        bar.title = `${bins[index]} observation${bins[index] === 1 ? "" : "s"}`;
+        const label = document.createElement("span");
+        label.className = "bar-label";
+        label.textContent = `${format(min + (max - min) * index / 8, 0)}`;
+        group.append(bar, label);
+        container.append(group);
+      }
+      setText("distribution-caption", `Delivery-time bins · ${format(min, 1)} to ${format(max, 1)}`);
+    }
+
+    function renderModels(models) {
+      const table = document.getElementById("model-table");
+      for (const model of models) {
+        const row = document.createElement("tr");
+        const name = document.createElement("td");
+        name.className = "model-name";
+        name.textContent = model.label;
+        const score = document.createElement("td");
+        score.textContent = format(model.cv_rmse, 3);
+        const selection = document.createElement("td");
+        selection.textContent = model.selected ? "Selected" : "Compared";
+        if (model.selected) {
+          const tag = document.createElement("span");
+          tag.className = "best-tag";
+          tag.textContent = "Best";
+          name.append(tag);
+        }
+        row.append(name, score, selection);
+        table.append(row);
+      }
+    }
+
+    async function loadDashboard() {
+      const response = await fetch("/api/analysis");
+      if (!response.ok) throw new Error("Could not load the analysis.");
+      const analysis = await response.json();
+      const data = analysis.dataset;
+      setText("selected-model", analysis.model.label);
+      setText("row-count", data.rows);
+      setText("cv-rmse", format(analysis.model.cv_rmse));
+      setText("r-squared", format(analysis.model.r2, 3));
+      setText("correlation", format(data.correlation, 3));
+      setText("equation", analysis.model.equation);
+      setText("x-range", `${format(data.x_min, 1)} – ${format(data.x_max, 1)}`);
+      setText("y-average", format(data.y_mean));
+      setText("outliers", data.y_outliers);
+      setText("x-skew", format(data.x_skew, 3));
+      setText("y-skew", format(data.y_skew, 3));
+      setText("x-outliers", data.x_outliers);
+      renderChart(analysis);
+      renderModels(analysis.models);
+      renderDistribution(analysis.points);
+      document.getElementById("sorting-time").value = format(data.x_mean);
+    }
+
+    document.getElementById("prediction-form").addEventListener("submit", async event => {
+      event.preventDefault();
+      const input = document.getElementById("sorting-time");
+      const button = document.getElementById("predict-button");
+      const result = document.getElementById("prediction-result");
+      button.disabled = true;
+      result.classList.remove("error");
+      result.textContent = "Calculating estimate…";
+      try {
+        const response = await fetch("/api/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sorting_time: Number(input.value) })
+        });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || "Prediction failed.");
+        result.replaceChildren();
+        const estimate = document.createElement("strong");
+        estimate.textContent = numberFormat.format(payload.delivery_time);
+        const caption = document.createElement("span");
+        caption.textContent = `Estimated delivery time · ${payload.model} model`;
+        result.append(estimate, caption);
+      } catch (error) {
+        result.classList.add("error");
+        result.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    loadDashboard().catch(error => {
+      setText("selected-model", "Unavailable");
+      document.getElementById("prediction-result").textContent = error.message;
+    });
+  </script>
+</body>
+</html>
